@@ -46,9 +46,18 @@ class Game(models.Model):
         blank=True,
         verbose_name="Platformy"
     )
+    added_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="added_games",
+        verbose_name="Dodane przez"
+    )
     developer = models.CharField(max_length=150, verbose_name="Producent / Studio")
     release_date = models.DateField(verbose_name="Data wydania")
     description = models.TextField(verbose_name="Opis gry")
+    is_published = models.BooleanField(default=True, verbose_name="Opublikowana")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Data dodania")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Ostatnia aktualizacja")
 
@@ -59,7 +68,6 @@ class Game(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.release_date.year})"
-
 
 class Review(models.Model):
     game = models.ForeignKey(

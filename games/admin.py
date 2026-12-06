@@ -22,10 +22,11 @@ class PlatformAdmin(admin.ModelAdmin):
 
 @admin.register(Game)
 class GameAdmin(admin.ModelAdmin):
-    list_display = ('title', 'genre', 'developer', 'release_date')
-    list_filter = ('genre', 'platforms', 'release_date')
+    list_display = ('title', 'genre', 'added_by', 'developer', 'release_date', 'is_published')
+    list_filter = ('genre', 'platforms', 'is_published', 'release_date')
     search_fields = ('title', 'developer', 'description')
     prepopulated_fields = {'slug': ('title',)}
+    list_editable = ('is_published',)
     filter_horizontal = ('platforms',)
 
 
