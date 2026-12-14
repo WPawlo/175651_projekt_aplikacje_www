@@ -5,15 +5,23 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Genre, Platform, Game, Review
-from .serializers import UserRegistrationSerializer, CurrentUserSerializer
+from drf_spectacular.utils import extend_schema
+from .serializers import (
+    UserRegistrationSerializer,
+    CurrentUserSerializer,
+    PortalSummarySerializer,
+)
 
 
 class PortalSummaryAPIView(APIView):
-    """
-    Endpoint zbiorczych statystyk portalu Recenzje Gier oparty na APIView (Lab 6).
-    """
+    """Endpoint zbiorczych statystyk portalu Recenzje Gier oparty na APIView."""
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        summary="Zbiorcze statystyki portalu",
+        description="Zwraca liczbę opublikowanych gier, gatunków, platform, zatwierdzonych recenzji oraz średnią ocenę.",
+        responses={200: PortalSummarySerializer},
+    )
     def get(self, request):
         published_games = Game.objects.filter(is_published=True)
         approved_reviews = Review.objects.filter(is_approved=True)

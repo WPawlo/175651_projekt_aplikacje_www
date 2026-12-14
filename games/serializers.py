@@ -3,6 +3,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 from rest_framework import serializers
 from .models import Genre, Platform, Game, Review
+from drf_spectacular.utils import extend_schema_field
 
 
 class GenreSerializer(serializers.ModelSerializer):
@@ -50,7 +51,7 @@ class ReviewSerializer(serializers.ModelSerializer):
 
 
 class GameListSerializer(serializers.ModelSerializer):
-    """Lekki serializator przeznaczony dla akcji list oraz kolekcji (Lab 6)."""
+    """Lekki serializator przeznaczony dla akcji list oraz kolekcji."""
     genre_name = serializers.ReadOnlyField(source='genre.name')
     added_by_username = serializers.ReadOnlyField(source='added_by.username')
     short_description = serializers.SerializerMethodField()
@@ -144,17 +145,16 @@ class GameModelSerializer(serializers.ModelSerializer):
                     "description": "Gry wydane przed 2000 rokiem muszą zawierać w opisie informację o swoim klasycznym/retro charakterze."
                 })
 
-        if any(w in title.lower() for w in ['remaster', 'remake']):
-            if release_date and release_date.year < 2010:
-                raise serializers.ValidationError({
-                    "release_date": "Gry typu Remaster/Remake nie mogły zostać wydane przed 2010 rokiem."
-                })
-
         return attrs
+
+    @extend_schema_field(ReviewSerializer(many=True))
+    def get_reviews_details(self, obj):
+        approved_reviews = [r for r in obj.reviews.all() if r.is_approved]
+        return ReviewSerializer(approved_reviews, many=True).data
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
-    """Serializator rejestracji nowego użytkownika (Lab 7)."""
+    """Serializator rejestracji nowego użytkownika."""
     password = serializers.CharField(
         write_only=True,
         required=True,
@@ -194,10 +194,56 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
 
 class CurrentUserSerializer(serializers.ModelSerializer):
-    """Serializator profilu bieżącego użytkownika /api/me/ (Lab 7)."""
+    """Serializator profilu bieżącego użytkownika /api/me/."""
     reviews_count = serializers.IntegerField(source='reviews.count', read_only=True)
 
     class Meta:
         model = User
         fields = ['id', 'username', 'email', 'first_name', 'last_name', 'date_joined', 'reviews_count']
         read_only_fields = ['id', 'username', 'date_joined', 'reviews_count']
+
+class SubmitReviewInputSerializer(serializers.Serializer):
+    """Dane wejściowe dla transakcyjnej akcji dodania recenzji do gry."""
+    rating = serializers.IntegerField(min_value=1, max_value=10)
+    title = serializers.CharField(max_length=200)
+    content = serializers.CharField()
+
+    def validate_title(self, value):
+        if len(value.strip()) < 3:
+            raise serializers.ValidationError("Tytuł recenzji musi mieć co najmniej 3 znaki.")
+        return value.strip()
+
+
+class BulkModerateReviewsInputSerializer(serializers.Serializer):
+    """Dane wejściowe dla transakcyjnej masowej moderacji recenzji gry."""
+    approve = serializers.BooleanField(
+        help_text="Docelowy status zatwierdzenia (true = zatwierdź, false = ukryj)."
+    )
+    min_rating = serializers.IntegerField(
+        min_value=1,
+        max_value=10,
+        required=False,
+        help_text="Opcjonalny próg minimalnej oceny (moderowane są recenzje z oceną >= min_rating)."
+    )
+
+
+class GameStatsSerializer(serializers.Serializer):
+    """Struktura odpowiedzi raportu analitycznego gry."""
+    game_id = serializers.IntegerField()
+    title = serializers.CharField()
+    total_reviews = serializers.IntegerField()
+    approved_reviews = serializers.IntegerField()
+    pending_reviews = serializers.IntegerField()
+    positive_reviews_count = serializers.IntegerField()
+    rating_sum = serializers.IntegerField()
+    average_rating = serializers.FloatField(allow_null=True)
+    approval_rate_percent = serializers.FloatField()
+
+
+class PortalSummarySerializer(serializers.Serializer):
+    """Struktura odpowiedzi zbiorczych statystyk portalu."""
+    total_published_games = serializers.IntegerField()
+    total_genres = serializers.IntegerField()
+    total_platforms = serializers.IntegerField()
+    total_approved_reviews = serializers.IntegerField()
+    average_portal_rating = serializers.FloatField()

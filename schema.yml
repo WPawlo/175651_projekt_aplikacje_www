@@ -1,0 +1,2090 @@
+openapi: 3.0.3
+info:
+  title: GameReviews REST API
+  version: 1.0.0
+  description: Dokumentacja interfejsu REST API platformy Recenzje Gier (Django REST
+    Framework + JWT).
+paths:
+  /api/me/:
+    get:
+      operationId: me_retrieve
+      description: Odczyt (GET) i edycja (PUT/PATCH) profilu zalogowanego użytkownika
+        (/api/me/).
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+          description: ''
+    put:
+      operationId: me_update
+      description: Odczyt (GET) i edycja (PUT/PATCH) profilu zalogowanego użytkownika
+        (/api/me/).
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurrentUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CurrentUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CurrentUser'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+          description: ''
+    patch:
+      operationId: me_partial_update
+      description: Odczyt (GET) i edycja (PUT/PATCH) profilu zalogowanego użytkownika
+        (/api/me/).
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCurrentUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCurrentUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCurrentUser'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+          description: ''
+  /api/register/:
+    post:
+      operationId: register_create
+      description: Publiczny endpoint rejestracji nowych użytkowników (/api/register/).
+      tags:
+      - register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistration'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserRegistration'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserRegistration'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRegistration'
+          description: ''
+  /api/token/:
+    post:
+      operationId: token_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/token/refresh/:
+    post:
+      operationId: token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/token/verify/:
+    post:
+      operationId: token_verify_create
+      description: |-
+        Takes a token and indicates if it is valid.  This view provides no
+        information about a token's fitness for a particular use.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenVerify'
+          description: ''
+  /api/v1/games/:
+    get:
+      operationId: v1_games_list
+      description: |-
+        Pełny CRUD dla gier z filtrowaniem zakresowym (GameFilter), paginacją,
+        uprawnieniami obiektowymi oraz transakcyjnymi akcjami biznesowymi.
+      parameters:
+      - in: query
+        name: developer
+        schema:
+          type: string
+      - in: query
+        name: genre
+        schema:
+          type: integer
+      - in: query
+        name: genre_slug
+        schema:
+          type: string
+      - in: query
+        name: has_reviews
+        schema:
+          type: boolean
+        description: Czy gra posiada zatwierdzone recenzje
+      - in: query
+        name: is_published
+        schema:
+          type: boolean
+      - in: query
+        name: max_rating
+        schema:
+          type: number
+        description: Maksymalna średnia ocena (1-10)
+      - in: query
+        name: min_rating
+        schema:
+          type: number
+        description: Minimalna średnia ocena (1-10)
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: platform
+        schema:
+          type: string
+      - in: query
+        name: release_from
+        schema:
+          type: string
+          format: date
+        description: Data wydania od (YYYY-MM-DD)
+      - in: query
+        name: release_to
+        schema:
+          type: string
+          format: date
+        description: Data wydania do (YYYY-MM-DD)
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGameListList'
+          description: ''
+    post:
+      operationId: v1_games_create
+      description: |-
+        Pełny CRUD dla gier z filtrowaniem zakresowym (GameFilter), paginacją,
+        uprawnieniami obiektowymi oraz transakcyjnymi akcjami biznesowymi.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameModel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameModel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameModel'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameModel'
+          description: ''
+  /api/v1/games/{id}/:
+    get:
+      operationId: v1_games_retrieve
+      description: |-
+        Pełny CRUD dla gier z filtrowaniem zakresowym (GameFilter), paginacją,
+        uprawnieniami obiektowymi oraz transakcyjnymi akcjami biznesowymi.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameModel'
+          description: ''
+    put:
+      operationId: v1_games_update
+      description: |-
+        Pełny CRUD dla gier z filtrowaniem zakresowym (GameFilter), paginacją,
+        uprawnieniami obiektowymi oraz transakcyjnymi akcjami biznesowymi.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameModel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameModel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameModel'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameModel'
+          description: ''
+    patch:
+      operationId: v1_games_partial_update
+      description: |-
+        Pełny CRUD dla gier z filtrowaniem zakresowym (GameFilter), paginacją,
+        uprawnieniami obiektowymi oraz transakcyjnymi akcjami biznesowymi.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGameModel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGameModel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGameModel'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameModel'
+          description: ''
+    delete:
+      operationId: v1_games_destroy
+      description: |-
+        Pełny CRUD dla gier z filtrowaniem zakresowym (GameFilter), paginacją,
+        uprawnieniami obiektowymi oraz transakcyjnymi akcjami biznesowymi.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/games/{id}/bulk_moderate_reviews/:
+    post:
+      operationId: v1_games_bulk_moderate_reviews_create
+      description: Blokuje wiersz gry i powiązane recenzje (select_for_update), masowo
+        aktualizuje status is_approved (opcjonalnie od progu min_rating) i zwraca
+        zaktualizowane agregacje ORM. Dostępne wyłącznie dla właściciela gry lub administratora.
+      summary: Transakcyjna masowa moderacja recenzji gry
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkModerateReviewsInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BulkModerateReviewsInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BulkModerateReviewsInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Moderacja zakończona sukcesem; zwrócono liczbę zmian i metryki.
+        '400':
+          description: Niepoprawne parametry żądania.
+        '401':
+          description: Brak uwierzytelnienia JWT.
+        '403':
+          description: Brak uprawnień właściciela gry lub administratora.
+  /api/v1/games/{id}/publish_toggle/:
+    post:
+      operationId: v1_games_publish_toggle_create
+      description: Zmienia flagę is_published na przeciwną. Dostępne wyłącznie dla
+        właściciela wpisu lub administratora.
+      summary: Przełączenie statusu publikacji gry
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Status publikacji został zmieniony.
+        '401':
+          description: Brak uwierzytelnienia JWT.
+        '403':
+          description: Brak uprawnień do modyfikacji cudzej gry.
+        '404':
+          description: Gra nie istnieje lub jest ukrytym szkicem innego użytkownika.
+  /api/v1/games/{id}/stats/:
+    get:
+      operationId: v1_games_stats_retrieve
+      description: Zwraca agregacje ORM (Count, Sum, Avg) dotyczące ocen i moderacji
+        dla danej gry.
+      summary: Raport analityczny recenzji gry
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameStats'
+          description: ''
+        '401':
+          description: Brak uwierzytelnienia JWT.
+        '403':
+          description: Dostęp wyłącznie dla właściciela gry lub administratora.
+  /api/v1/games/{id}/submit_review/:
+    post:
+      operationId: v1_games_submit_review_create
+      description: Atomowo blokuje wiersz gry (select_for_update), weryfikuje status
+        publikacji oraz brak wcześniejszej recenzji tego użytkownika (ochrona przed
+        wyścigiem danych -> 409 Conflict), zapisuje recenzję i zwraca przeliczone
+        agregacje ocen.
+      summary: Transakcyjne dodanie recenzji gry
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gra.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitReviewInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SubmitReviewInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SubmitReviewInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          description: Recenzja została utworzona wraz ze zaktualizowanymi metrykami
+            gry.
+        '400':
+          description: Błąd walidacji danych lub próba recenzji nieopublikowanej gry.
+        '401':
+          description: Wymagane uwierzytelnienie JWT.
+        '409':
+          description: Konflikt – użytkownik już zrecenzował tę grę.
+  /api/v1/games/top_rated/:
+    get:
+      operationId: v1_games_top_rated_list
+      description: Zwraca maksymalnie 10 opublikowanych gier posortowanych malejąco
+        według średniej z zatwierdzonych recenzji.
+      summary: Lista najwyżej ocenianych gier
+      parameters:
+      - in: query
+        name: developer
+        schema:
+          type: string
+      - in: query
+        name: genre
+        schema:
+          type: integer
+      - in: query
+        name: genre_slug
+        schema:
+          type: string
+      - in: query
+        name: has_reviews
+        schema:
+          type: boolean
+        description: Czy gra posiada zatwierdzone recenzje
+      - in: query
+        name: is_published
+        schema:
+          type: boolean
+      - in: query
+        name: max_rating
+        schema:
+          type: number
+        description: Maksymalna średnia ocena (1-10)
+      - in: query
+        name: min_rating
+        schema:
+          type: number
+        description: Minimalna średnia ocena (1-10)
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: platform
+        schema:
+          type: string
+      - in: query
+        name: release_from
+        schema:
+          type: string
+          format: date
+        description: Data wydania od (YYYY-MM-DD)
+      - in: query
+        name: release_to
+        schema:
+          type: string
+          format: date
+        description: Data wydania do (YYYY-MM-DD)
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGameListList'
+          description: ''
+  /api/v1/genres/:
+    get:
+      operationId: v1_genres_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGenreList'
+          description: ''
+    post:
+      operationId: v1_genres_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Genre'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Genre'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Genre'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Genre'
+          description: ''
+  /api/v1/genres/{id}/:
+    get:
+      operationId: v1_genres_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gatunek.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Genre'
+          description: ''
+    put:
+      operationId: v1_genres_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gatunek.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Genre'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Genre'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Genre'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Genre'
+          description: ''
+    patch:
+      operationId: v1_genres_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gatunek.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGenre'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGenre'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGenre'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Genre'
+          description: ''
+    delete:
+      operationId: v1_genres_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Gatunek.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platforms/:
+    get:
+      operationId: v1_platforms_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformList'
+          description: ''
+    post:
+      operationId: v1_platforms_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Platform'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Platform'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Platform'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+          description: ''
+  /api/v1/platforms/{id}/:
+    get:
+      operationId: v1_platforms_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Platforma.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+          description: ''
+    put:
+      operationId: v1_platforms_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Platforma.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Platform'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Platform'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Platform'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+          description: ''
+    patch:
+      operationId: v1_platforms_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Platforma.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatform'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatform'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatform'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+          description: ''
+    delete:
+      operationId: v1_platforms_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Platforma.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/reviews/:
+    get:
+      operationId: v1_reviews_list
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      parameters:
+      - in: query
+        name: author
+        schema:
+          type: integer
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: game
+        schema:
+          type: integer
+      - in: query
+        name: is_approved
+        schema:
+          type: boolean
+      - in: query
+        name: max_rating
+        schema:
+          type: integer
+      - in: query
+        name: min_rating
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReviewList'
+          description: ''
+    post:
+      operationId: v1_reviews_create
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Review'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Review'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/v1/reviews/{id}/:
+    get:
+      operationId: v1_reviews_retrieve
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Recenzja.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+    put:
+      operationId: v1_reviews_update
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Recenzja.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Review'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Review'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+    patch:
+      operationId: v1_reviews_partial_update
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Recenzja.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReview'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+    delete:
+      operationId: v1_reviews_destroy
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Recenzja.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/reviews/{id}/toggle_approval/:
+    post:
+      operationId: v1_reviews_toggle_approval_create
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      summary: Przełączenie statusu zatwierdzenia recenzji
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Recenzja.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Zmieniono status is_approved.
+        '403':
+          description: Brak uprawnień właściciela recenzji.
+  /api/v1/reviews/my_reviews/:
+    get:
+      operationId: v1_reviews_my_reviews_list
+      description: |-
+        Pełny CRUD dla recenzji z filtrowaniem zakresowym (ReviewFilter), paginacją
+        oraz izolacją niezatwierdzonych wpisów.
+      summary: Lista recenzji zalogowanego użytkownika
+      parameters:
+      - in: query
+        name: author
+        schema:
+          type: integer
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: game
+        schema:
+          type: integer
+      - in: query
+        name: is_approved
+        schema:
+          type: boolean
+      - in: query
+        name: max_rating
+        schema:
+          type: integer
+      - in: query
+        name: min_rating
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReviewList'
+          description: ''
+        '401':
+          description: Brak uwierzytelnienia.
+  /api/v1/summary/:
+    get:
+      operationId: v1_summary_retrieve
+      description: Zwraca liczbę opublikowanych gier, gatunków, platform, zatwierdzonych
+        recenzji oraz średnią ocenę.
+      summary: Zbiorcze statystyki portalu
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalSummary'
+          description: ''
+components:
+  schemas:
+    BulkModerateReviewsInput:
+      type: object
+      description: Dane wejściowe dla transakcyjnej masowej moderacji recenzji gry.
+      properties:
+        approve:
+          type: boolean
+          description: Docelowy status zatwierdzenia (true = zatwierdź, false = ukryj).
+        min_rating:
+          type: integer
+          maximum: 10
+          minimum: 1
+          description: Opcjonalny próg minimalnej oceny (moderowane są recenzje z
+            oceną >= min_rating).
+      required:
+      - approve
+    CurrentUser:
+      type: object
+      description: Serializator profilu bieżącego użytkownika /api/me/ (Lab 7).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+        email:
+          title: Email address
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+      required:
+      - date_joined
+      - id
+      - reviews_count
+      - username
+    GameList:
+      type: object
+      description: Lekki serializator przeznaczony dla akcji list oraz kolekcji (Lab
+        6).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: Tytuł gry
+          maxLength: 200
+        slug:
+          type: string
+          title: Slug (URL)
+          maxLength: 220
+          pattern: ^[-a-zA-Z0-9_]+$
+        genre_name:
+          type: string
+          title: Nazwa gatunku
+          readOnly: true
+        added_by_username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          readOnly: true
+        developer:
+          type: string
+          title: Producent / Studio
+          maxLength: 150
+        release_date:
+          type: string
+          format: date
+          title: Data wydania
+        is_published:
+          type: boolean
+          title: Opublikowana
+        average_rating:
+          type: number
+          format: double
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        short_description:
+          type: string
+          readOnly: true
+      required:
+      - added_by_username
+      - average_rating
+      - developer
+      - genre_name
+      - id
+      - release_date
+      - reviews_count
+      - short_description
+      - slug
+      - title
+    GameModel:
+      type: object
+      description: Pełny serializator dla szczegółów (retrieve) oraz operacji zapisu.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: Tytuł gry
+          maxLength: 200
+        slug:
+          type: string
+          title: Slug (URL)
+          maxLength: 220
+          pattern: ^[-a-zA-Z0-9_]+$
+        genre:
+          type: integer
+          title: Gatunek
+        genre_name:
+          type: string
+          title: Nazwa gatunku
+          readOnly: true
+        added_by:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Dodane przez
+        added_by_username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          readOnly: true
+        platforms_details:
+          type: array
+          items:
+            $ref: '#/components/schemas/Platform'
+          readOnly: true
+        platform_ids:
+          type: array
+          items:
+            type: integer
+            writeOnly: true
+          writeOnly: true
+        developer:
+          type: string
+          title: Producent / Studio
+          maxLength: 150
+        release_date:
+          type: string
+          format: date
+          title: Data wydania
+        description:
+          type: string
+          title: Opis gry
+        is_published:
+          type: boolean
+          title: Opublikowana
+        average_rating:
+          type: number
+          format: double
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        reviews_details:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Data dodania
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Ostatnia aktualizacja
+      required:
+      - added_by
+      - added_by_username
+      - average_rating
+      - created_at
+      - description
+      - developer
+      - genre
+      - genre_name
+      - id
+      - platforms_details
+      - release_date
+      - reviews_count
+      - reviews_details
+      - slug
+      - title
+      - updated_at
+    GameStats:
+      type: object
+      description: Struktura odpowiedzi raportu analitycznego gry.
+      properties:
+        game_id:
+          type: integer
+        title:
+          type: string
+        total_reviews:
+          type: integer
+        approved_reviews:
+          type: integer
+        pending_reviews:
+          type: integer
+        positive_reviews_count:
+          type: integer
+        rating_sum:
+          type: integer
+        average_rating:
+          type: number
+          format: double
+          nullable: true
+        approval_rate_percent:
+          type: number
+          format: double
+      required:
+      - approval_rate_percent
+      - approved_reviews
+      - average_rating
+      - game_id
+      - pending_reviews
+      - positive_reviews_count
+      - rating_sum
+      - title
+      - total_reviews
+    Genre:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Nazwa gatunku
+          maxLength: 100
+        slug:
+          type: string
+          title: Slug (URL)
+          maxLength: 120
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          title: Opis gatunku
+        games_count:
+          type: integer
+          readOnly: true
+      required:
+      - games_count
+      - id
+      - name
+      - slug
+    PaginatedGameListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameList'
+    PaginatedGenreList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Genre'
+    PaginatedPlatformList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Platform'
+    PaginatedReviewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+    PatchedCurrentUser:
+      type: object
+      description: Serializator profilu bieżącego użytkownika /api/me/ (Lab 7).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+        email:
+          title: Email address
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+    PatchedGameModel:
+      type: object
+      description: Pełny serializator dla szczegółów (retrieve) oraz operacji zapisu.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: Tytuł gry
+          maxLength: 200
+        slug:
+          type: string
+          title: Slug (URL)
+          maxLength: 220
+          pattern: ^[-a-zA-Z0-9_]+$
+        genre:
+          type: integer
+          title: Gatunek
+        genre_name:
+          type: string
+          title: Nazwa gatunku
+          readOnly: true
+        added_by:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Dodane przez
+        added_by_username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          readOnly: true
+        platforms_details:
+          type: array
+          items:
+            $ref: '#/components/schemas/Platform'
+          readOnly: true
+        platform_ids:
+          type: array
+          items:
+            type: integer
+            writeOnly: true
+          writeOnly: true
+        developer:
+          type: string
+          title: Producent / Studio
+          maxLength: 150
+        release_date:
+          type: string
+          format: date
+          title: Data wydania
+        description:
+          type: string
+          title: Opis gry
+        is_published:
+          type: boolean
+          title: Opublikowana
+        average_rating:
+          type: number
+          format: double
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        reviews_details:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Data dodania
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Ostatnia aktualizacja
+    PatchedGenre:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Nazwa gatunku
+          maxLength: 100
+        slug:
+          type: string
+          title: Slug (URL)
+          maxLength: 120
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          title: Opis gatunku
+        games_count:
+          type: integer
+          readOnly: true
+    PatchedPlatform:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Nazwa platformy
+          maxLength: 50
+        slug:
+          type: string
+          title: Slug platformy
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
+        manufacturer:
+          type: string
+          title: Producent
+          maxLength: 100
+    PatchedReview:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        game:
+          type: integer
+          title: Gra
+        game_title:
+          type: string
+          title: Tytuł gry
+          readOnly: true
+        author:
+          type: integer
+          readOnly: true
+          title: Autor recenzji
+        author_username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          readOnly: true
+        rating:
+          type: integer
+          maximum: 10
+          minimum: 1
+          title: Ocena (1-10)
+        title:
+          type: string
+          title: Tytuł recenzji
+          maxLength: 200
+        content:
+          type: string
+          title: Treść recenzji
+        is_approved:
+          type: boolean
+          title: Zatwierdzona
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Data dodania
+    Platform:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Nazwa platformy
+          maxLength: 50
+        slug:
+          type: string
+          title: Slug platformy
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
+        manufacturer:
+          type: string
+          title: Producent
+          maxLength: 100
+      required:
+      - id
+      - name
+      - slug
+    PortalSummary:
+      type: object
+      description: Struktura odpowiedzi zbiorczych statystyk portalu.
+      properties:
+        total_published_games:
+          type: integer
+        total_genres:
+          type: integer
+        total_platforms:
+          type: integer
+        total_approved_reviews:
+          type: integer
+        average_portal_rating:
+          type: number
+          format: double
+      required:
+      - average_portal_rating
+      - total_approved_reviews
+      - total_genres
+      - total_platforms
+      - total_published_games
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        game:
+          type: integer
+          title: Gra
+        game_title:
+          type: string
+          title: Tytuł gry
+          readOnly: true
+        author:
+          type: integer
+          readOnly: true
+          title: Autor recenzji
+        author_username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          readOnly: true
+        rating:
+          type: integer
+          maximum: 10
+          minimum: 1
+          title: Ocena (1-10)
+        title:
+          type: string
+          title: Tytuł recenzji
+          maxLength: 200
+        content:
+          type: string
+          title: Treść recenzji
+        is_approved:
+          type: boolean
+          title: Zatwierdzona
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Data dodania
+      required:
+      - author
+      - author_username
+      - content
+      - created_at
+      - game
+      - game_title
+      - id
+      - rating
+      - title
+    SubmitReviewInput:
+      type: object
+      description: Dane wejściowe dla transakcyjnej akcji dodania recenzji do gry.
+      properties:
+        rating:
+          type: integer
+          maximum: 10
+          minimum: 1
+        title:
+          type: string
+          maxLength: 200
+        content:
+          type: string
+      required:
+      - content
+      - rating
+      - title
+    TokenObtainPair:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - password
+      - refresh
+      - username
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenVerify:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+      required:
+      - token
+    UserRegistration:
+      type: object
+      description: Serializator rejestracji nowego użytkownika (Lab 7).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: Email address
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+        password_confirm:
+          type: string
+          writeOnly: true
+      required:
+      - id
+      - password
+      - password_confirm
+      - username
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
